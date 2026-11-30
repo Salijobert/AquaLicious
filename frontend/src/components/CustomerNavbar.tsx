@@ -45,8 +45,9 @@ export const CustomerNavbar: React.FC<CustomerNavbarProps> = ({ cartCount = 0, o
     setLastTapTime(now);
   };
 
+  const isCapacitor = isCapacitorApp();
   const isCustomer = user?.role === 'Customer';
-  const isAdmin = user?.role === 'Administrator';
+  const isAdmin = !isCapacitor && user?.role === 'Administrator';
   const path = location.pathname.toLowerCase();
 
   useEffect(() => {
@@ -63,7 +64,6 @@ export const CustomerNavbar: React.FC<CustomerNavbarProps> = ({ cartCount = 0, o
     window.addEventListener('aqualicious:open-diagnostics', handleOpenDiag);
     return () => window.removeEventListener('aqualicious:open-diagnostics', handleOpenDiag);
   }, []);
-  const isCapacitor = isCapacitorApp();
 
   const handleManualUpdateCheck = async () => {
     setIsCheckingUpdate(true);

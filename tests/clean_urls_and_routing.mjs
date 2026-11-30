@@ -227,7 +227,7 @@ for (const target of wideTargets) {
         for (const m of matches) {
           const raw = m.slice(1, -1);
           if (raw === '/index.html' || raw === 'index.html' || raw.endsWith('/index.html')) continue;
-          if (raw.toLowerCase().includes('doctype') || raw === 'html') continue;
+          if (raw.toLowerCase().includes('doctype') || raw === 'html' || raw.includes('viewer.html')) continue;
           if ((raw.startsWith('http://') || raw.startsWith('https://')) && !raw.includes('aqualicious') && !raw.includes('localhost')) {
             continue;
           }

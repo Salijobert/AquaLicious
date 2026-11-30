@@ -19,6 +19,7 @@ import { useCreateOrder } from './api/client.js';
 import { resolver } from './api/multiServerResolver.js';
 import { TermsPrivacyModal } from './components/TermsPrivacyModal.js';
 import { getFriendlyErrorMessage } from './utils/orderLabels.js';
+import { isCapacitorApp } from './utils/platform.js';
 import { ShoppingCart, X, Plus, Minus, Droplet, AlertTriangle, Sparkles, RefreshCw, MapPin } from 'lucide-react';
 import { initAppUpdater, restartApp } from './services/updater.js';
 import type { PinnedDeliveryLocation } from './components/DeliveryLocationModal.js';
@@ -279,8 +280,9 @@ export const App: React.FC = () => {
     path.startsWith('/verify-email') ||
     path.startsWith('/forgot-password') ||
     path.startsWith('/reset-password-complete');
+  const isCapacitor = isCapacitorApp();
   const isHomePage = path === '/' || path === '/index.html' || path === '/products' || path === '/products.html';
-  const showAdminLayout = !isAuthPage && !isHomePage && isAdmin;
+  const showAdminLayout = !isCapacitor && !isAuthPage && !isHomePage && isAdmin;
 
   return (
     <div className="min-h-screen font-sans">
@@ -331,13 +333,13 @@ export const App: React.FC = () => {
             <Routes>
               {/* CANONICAL CLEAN ROUTES */}
 
-              {/* 1. Home / Products Catalog: Signed-in Admin immediately redirected to /dashboard */}
+              {/* 1. Home / Products Catalog: Signed-in Admin immediately redirected to /dashboard on Web */}
               <Route
                 path="/"
                 element={
                   isLoading ? (
                     <PageLoadingSpinner />
-                  ) : isAdmin ? (
+                  ) : (!isCapacitor && isAdmin) ? (
                     <Navigate to="/dashboard" replace />
                   ) : (
                     <ProductsPage onAddToCart={addToCart} />
@@ -356,13 +358,67 @@ export const App: React.FC = () => {
               {/* 3. Orders: Accessible to all authenticated users (Customer, Admin) */}
               <Route path="/orders" element={<RequireAuth><OrdersPage /></RequireAuth>} />
 
-              {/* 4. Administrative Routes (Admin Only) */}
-              <Route path="/dashboard" element={<RequireRole allowedRoles={['Administrator']}><DashboardPage /></RequireRole>} />
-              <Route path="/sales" element={<RequireRole allowedRoles={['Administrator']}><SalesPage /></RequireRole>} />
-              <Route path="/inventory" element={<RequireRole allowedRoles={['Administrator']}><InventoryPage /></RequireRole>} />
-              <Route path="/admin/products" element={<RequireRole allowedRoles={['Administrator']}><AdminProductsPage /></RequireRole>} />
-              <Route path="/reports" element={<RequireRole allowedRoles={['Administrator']}><ReportsPage /></RequireRole>} />
-              <Route path="/users" element={<RequireRole allowedRoles={['Administrator']} fallbackPath="/"><UsersPage /></RequireRole>} />
+              {/* 4. Administrative Routes (Admin Only on Web, Redirected to / on Mobile App) */}
+              <Route
+                path="/dashboard"
+                element={
+                  isCapacitor ? (
+                    <Navigate to="/" replace />
+                  ) : (
+                    <RequireRole allowedRoles={['Administrator']}><DashboardPage /></RequireRole>
+                  )
+                }
+              />
+              <Route
+                path="/sales"
+                element={
+                  isCapacitor ? (
+                    <Navigate to="/" replace />
+                  ) : (
+                    <RequireRole allowedRoles={['Administrator']}><SalesPage /></RequireRole>
+                  )
+                }
+              />
+              <Route
+                path="/inventory"
+                element={
+                  isCapacitor ? (
+                    <Navigate to="/" replace />
+                  ) : (
+                    <RequireRole allowedRoles={['Administrator']}><InventoryPage /></RequireRole>
+                  )
+                }
+              />
+              <Route
+                path="/admin/products"
+                element={
+                  isCapacitor ? (
+                    <Navigate to="/" replace />
+                  ) : (
+                    <RequireRole allowedRoles={['Administrator']}><AdminProductsPage /></RequireRole>
+                  )
+                }
+              />
+              <Route
+                path="/reports"
+                element={
+                  isCapacitor ? (
+                    <Navigate to="/" replace />
+                  ) : (
+                    <RequireRole allowedRoles={['Administrator']}><ReportsPage /></RequireRole>
+                  )
+                }
+              />
+              <Route
+                path="/users"
+                element={
+                  isCapacitor ? (
+                    <Navigate to="/" replace />
+                  ) : (
+                    <RequireRole allowedRoles={['Administrator']} fallbackPath="/"><UsersPage /></RequireRole>
+                  )
+                }
+              />
 
               {/* CLIENT-SIDE FALLBACK ALIAS REDIRECTS (FOR HASHROUTER & LEGACY BOOKMARKS) */}
               <Route path="/index.html" element={<PreserveQueryRedirect to="/" />} />

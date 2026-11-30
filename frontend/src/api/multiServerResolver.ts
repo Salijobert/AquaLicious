@@ -24,7 +24,8 @@ const defaultRemoteUrl = 'https://muscular-donator-uncloak.ngrok-free.dev';
 
 // API base URL configured via build-time VITE_API_URL, defaulting to ngrok when running remotely (Vercel/Capacitor)
 const configuredApiUrl = ((import.meta as any).env?.VITE_API_URL || '').replace(/\/$/, '');
-const apiBaseUrl = configuredApiUrl || (isBrowserRemote ? defaultRemoteUrl : 'http://localhost:8088');
+const localOrigin = typeof window !== 'undefined' && window.location.origin && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') ? window.location.origin : 'http://localhost:8088';
+const apiBaseUrl = configuredApiUrl || (isBrowserRemote ? defaultRemoteUrl : localOrigin);
 
 class MultiServerResolver {
   private apiBaseUrl: string;

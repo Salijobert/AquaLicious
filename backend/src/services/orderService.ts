@@ -651,14 +651,31 @@ export class OrderService {
       customerName = (order.customerName || order.user?.name || '').trim() || 'Walk-in customer';
     }
 
+    let completedAt: string | null = null;
+    if (order.orderStatus === OrderStatus.COMPLETED) {
+      const completeLog = await prisma.auditLog.findFirst({
+        where: {
+          entity: 'SalesOrder',
+          entityId: order.id,
+          action: { in: ['PAYMENT_STATUS_COMPLETED', 'ORDER_STATUS_COMPLETED', 'ORDER_COMPLETED'] }
+        },
+        orderBy: { createdAt: 'desc' }
+      });
+      completedAt = (completeLog?.createdAt || order.verifiedAt || order.createdAt).toISOString();
+    }
+
     return {
       receipt_number: `RCP-${order.orderNumber.replace('ORD-', '')}`,
       order_number: order.orderNumber,
       order_date: order.createdAt.toISOString(),
+      created_at: order.createdAt.toISOString(),
+      placed_at: order.createdAt.toISOString(),
+      completed_at: completedAt,
       customer: customerName,
       customer_name: customerName,
       customer_username: order.user?.username,
       fulfillment: order.orderType,
+      address: order.deliveryAddress,
       delivery_address: order.deliveryAddress,
       delivery_details: (order.deliveryLat !== null || order.deliveryStreet) ? {
         lat: order.deliveryLat !== null ? Number(order.deliveryLat) : null,

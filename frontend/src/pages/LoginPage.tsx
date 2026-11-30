@@ -6,7 +6,7 @@ import { COPY } from '../constants/copy.js';
 import { isCapacitorApp } from '../utils/platform.js';
 import { PasswordInput, PasswordInputHandle } from '../components/PasswordInput.js';
 import { TermsPrivacyModal } from '../components/TermsPrivacyModal.js';
-import { getFriendlyErrorMessage } from '../utils/orderLabels.js';
+import { getFriendlyErrorMessage, getAuthErrorMessage } from '../utils/orderLabels.js';
 import { TERMS_VERSION } from '../constants/terms.js';
 
 type AuthMode = 'login' | 'register';
@@ -41,6 +41,17 @@ export const LoginPage: React.FC = () => {
   const [isTermsOpen, setIsTermsOpen] = useState(false);
   const isSubmittingRegRef = useRef(false);
   const formErrorRef = useRef<HTMLDivElement>(null);
+
+  // Check for app auth notices (e.g. Admin attempted login on customer-only mobile app)
+  useEffect(() => {
+    try {
+      const notice = sessionStorage.getItem('aq_auth_notice');
+      if (notice) {
+        setError(notice);
+        sessionStorage.removeItem('aq_auth_notice');
+      }
+    } catch (_) {}
+  }, []);
 
   // Auto-scroll error banner into view at the top of the window whenever an error occurs
   useEffect(() => {
@@ -184,7 +195,7 @@ export const LoginPage: React.FC = () => {
         }
       }
     } catch (err: any) {
-      setError(getFriendlyErrorMessage(err));
+      setError(getAuthErrorMessage(err));
     } finally {
       setIsLoading(false);
     }

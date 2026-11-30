@@ -23,7 +23,8 @@ import {
   ShieldCheck,
   FileImage,
   Receipt,
-  MapPin
+  MapPin,
+  Copy
 } from 'lucide-react';
 
 const ReceiptModal = lazy(() => import('../components/ReceiptModal.js').then((m) => ({ default: m.ReceiptModal })));
@@ -664,8 +665,8 @@ export const OrdersPage: React.FC = () => {
           renderSkeletonItem={(index) => <OrderCardSkeleton key={index} />}
           renderItem={(order: any) => {
             const rawPaymentMethod = order.payment_method || order.payment?.method || 'CASH';
-            const rawPaymentStatus = order.payment_status || order.payment?.status || 'PENDING';
-            const rawOrderStatus = order.status || order.orderStatus || 'PENDING';
+            const rawPaymentStatus = String(order.payment_status || order.paymentStatus || order.payment?.status || 'PENDING').toUpperCase();
+            const rawOrderStatus = String(order.status || order.order_status || order.orderStatus || 'PENDING').toUpperCase();
             const isCash = rawPaymentMethod.toUpperCase() === 'CASH';
             const isEWallet = !isCash;
             const isEWalletVerified = isEWallet && (rawPaymentStatus === 'VERIFIED' || rawPaymentStatus === 'COMPLETED');
@@ -695,7 +696,7 @@ export const OrdersPage: React.FC = () => {
               <div
                 id={`order-card-${order.id}`}
                 key={order.id}
-                className={`order card p-5 rounded-2xl shadow-sm flex flex-col md:flex-row justify-between gap-5 transition-all ${
+                className={`order card p-5 rounded-2xl shadow-sm flex flex-col md:flex-row justify-between gap-5 transition-all min-w-0 overflow-hidden ${
                   isHighlighted
                     ? 'bg-blue-50/40 border-[#1565c0] ring-2 ring-[#1565c0]'
                     : 'bg-white border border-gray-200'
@@ -806,14 +807,31 @@ export const OrdersPage: React.FC = () => {
                     )}
 
                     {/* Reference Number */}
-                    {(order.reference_number || order.payment?.reference_number) && (
-                      <div className="text-gray-700 font-mono text-xs flex items-center gap-1.5 pt-0.5">
-                        <strong className="font-sans text-gray-500">Reference No.:</strong>
-                        <span className="font-bold text-gray-900 bg-white px-2 py-0.5 rounded border border-gray-200">
-                          {order.reference_number || order.payment?.reference_number}
-                        </span>
-                      </div>
-                    )}
+                    {(order.reference_number || order.payment?.reference_number) && (() => {
+                      const refNum = String(order.reference_number || order.payment?.reference_number);
+                      return (
+                        <div className="text-gray-700 font-mono text-xs flex items-center flex-wrap gap-1.5 pt-0.5 min-w-0">
+                          <strong className="font-sans text-gray-500 shrink-0">Reference No.:</strong>
+                          <span className="font-bold text-gray-900 bg-white px-2 py-0.5 rounded border border-gray-200 break-all select-all inline-flex items-center gap-1.5 max-w-full">
+                            <span className="break-all">{refNum}</span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (typeof navigator !== 'undefined' && navigator.clipboard) {
+                                  navigator.clipboard.writeText(refNum);
+                                  setToastMessage({ text: 'Reference number copied to clipboard', type: 'info' });
+                                }
+                              }}
+                              className="text-gray-400 hover:text-gray-700 p-0.5 shrink-0 cursor-pointer"
+                              title="Copy reference number"
+                              aria-label="Copy reference number"
+                            >
+                              <Copy className="w-3.5 h-3.5" />
+                            </button>
+                          </span>
+                        </div>
+                      );
+                    })()}
 
                     {/* Auto-cancel deadline notice for Customer unpaid E-Wallet orders */}
                     {!isAdmin && isEWallet && rawOrderStatus === 'PENDING' && rawPaymentStatus === 'PENDING' && expiryTimeFormatted && (
@@ -847,14 +865,14 @@ export const OrdersPage: React.FC = () => {
                         )}
                       </div>
                     )}
-
-                    {/* Customer Real-Time Order Tracking Progress */}
-                    {!isAdmin && rawOrderStatus !== 'CANCELLED' && (
-                      <div className="pt-2">
-                        <OrderStatusTracker order={order} />
-                      </div>
-                    )}
                   </div>
+
+                  {/* Customer Real-Time Order Tracking Progress - Placed cleanly below payment card */}
+                  {!isAdmin && rawOrderStatus !== 'CANCELLED' && (
+                    <div className="pt-2 w-full">
+                      <OrderStatusTracker order={order} />
+                    </div>
+                  )}
                 </div>
 
                 {/* Price & Action Area - Touch-Friendly Buttons (Min 40-44px Height) */}

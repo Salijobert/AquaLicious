@@ -437,6 +437,124 @@ export function getFriendlyErrorMessage(err: any): string {
 }
 
 /**
+ * Maps all authentication and login failures to friendly user-facing messages
+ * with deterministic support codes. Never exposes raw backend, SQL, or Firebase SDK errors.
+ */
+export function getAuthErrorMessage(err: any): string {
+  const status = err?.status || err?.response?.status;
+  const code = err?.code || err?.response?.data?.code || '';
+  const message = String(err?.message || err?.response?.data?.error || '');
+
+  // 1. Mobile app customers-only notice
+  if (
+    code === 'APP_CUSTOMERS_ONLY' ||
+    message.includes('This app is for customers')
+  ) {
+    return 'This app is for customers. Please sign in on the website to use the admin dashboard.';
+  }
+
+  // 2. Disabled account
+  if (
+    code === 'auth/user-disabled' ||
+    code === 'USER_DISABLED' ||
+    message.includes('user-disabled') ||
+    message.includes('disabled')
+  ) {
+    return 'This user account has been disabled. Please contact the station. [AUTH-DIS-01]';
+  }
+
+  // 3. Email verification required
+  if (
+    code === 'EMAIL_NOT_VERIFIED' ||
+    code === 'EMAIL_VERIFICATION_REQUIRED_FOR_LINK' ||
+    message.includes('verify your email') ||
+    message.includes('verification link')
+  ) {
+    return 'Please verify your email address before signing in. Check your inbox for the verification link. [AUTH-VER-01]';
+  }
+
+  // 4. Data Privacy Act consent required
+  if (
+    code === 'CONSENT_REQUIRED' ||
+    message.includes('consent') ||
+    message.includes('Data Privacy')
+  ) {
+    return 'Data Privacy Act consent is required before accessing your account. [AUTH-CON-01]';
+  }
+
+  // 5. Rate limiting
+  if (
+    status === 429 ||
+    code === 'auth/too-many-requests' ||
+    code === 'RATE_LIMITED' ||
+    message.includes('too-many-requests') ||
+    message.includes('Too many')
+  ) {
+    return 'Too many login attempts. Please wait a few minutes before trying again. [AUTH-RAT-01]';
+  }
+
+  // 6. Network timeout
+  if (
+    code === 'TIMEOUT' ||
+    message.includes('signal timed out') ||
+    message.includes('TimeoutError') ||
+    message.includes('timed out')
+  ) {
+    return 'The request took too long to complete. Please check your connection and try again. [NET-TIMEOUT]';
+  }
+
+  // 7. Network connection failure / unreachable service
+  if (
+    code === 'auth/network-request-failed' ||
+    code === 'SERVER_UNREACHABLE' ||
+    code === 'INVALID_JSON_RESPONSE' ||
+    message.includes('Failed to fetch') ||
+    message.includes('network-request-failed') ||
+    message.includes('NetworkError') ||
+    message.includes('<!DOCTYPE') ||
+    message.includes('<!doctype')
+  ) {
+    return 'Unable to reach the authentication service. Please check your internet connection. [NET-01]';
+  }
+
+  // 8. Session expired
+  if (
+    status === 401 ||
+    code === 'AUTH_TOKEN_INVALID' ||
+    message.includes('session has expired') ||
+    message.includes('id-token-expired') ||
+    message.includes('no "kid" claim')
+  ) {
+    return 'Your session has expired. Please sign in again. [AUTH-EXP-01]';
+  }
+
+  // 9. Invalid credentials (wrong password, user not found, invalid identifier, direct local auth rejection, etc.)
+  if (
+    status === 404 ||
+    status === 400 ||
+    status === 403 ||
+    code === 'auth/user-not-found' ||
+    code === 'auth/wrong-password' ||
+    code === 'auth/invalid-credential' ||
+    code === 'auth/invalid-email' ||
+    code === 'INVALID_CREDENTIALS' ||
+    code === 'LOCAL_AUTH_DISABLED' ||
+    message.includes('user-not-found') ||
+    message.includes('wrong-password') ||
+    message.includes('invalid-credential') ||
+    message.includes('Invalid email') ||
+    message.includes('Invalid credentials') ||
+    message.includes('Direct local authentication') ||
+    message.includes('No account found')
+  ) {
+    return 'Invalid username, email, or password. Please verify your credentials. [AUTH-INV-01]';
+  }
+
+  // 10. Fallback safe friendly message (NEVER leak raw strings)
+  return 'Unable to sign in right now. Please try again or contact support. [AUTH-ERR-01]';
+}
+
+/**
  * Shared single definition of a "Pending Order" used across the Dashboard
  * tile, Navbar notification bell, and Orders page Pending filter.
  */
