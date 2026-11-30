@@ -82,7 +82,7 @@ try {
       email: verifiedEmail,
       password: customerPassword,
       consent: true,
-      termsVersion: '2026-v1.0'
+      termsVersion: '2026-11-16.4'
     })
   });
 
@@ -123,7 +123,7 @@ try {
       email: unverifiedEmail,
       password: customerPassword,
       consent: true,
-      termsVersion: '2026-v1.0'
+      termsVersion: '2026-11-16.4'
     })
   });
 
@@ -278,7 +278,7 @@ try {
       email: unconsentedEmail,
       password: customerPassword,
       consent: true,
-      termsVersion: '2026-v1.0'
+      termsVersion: '2026-11-16.4'
     })
   });
 
@@ -431,15 +431,15 @@ try {
     report(hashPage.url().endsWith('#/'), 'Clicking category anchor in HashRouter does NOT change hash route');
   }
 
-  // Check each legacy URL in HashRouter mode
+  // Check each legacy URL in HashRouter mode (Mobile App Customers-Only redirects admin routes to #/)
   const hashLegacyUrls = [
-    ['#/dashboard.html', '#/login'],
-    ['#/sales.html', '#/login'],
-    ['#/inventory.html', '#/login'],
+    ['#/dashboard.html', '#/'],
+    ['#/sales.html', '#/'],
+    ['#/inventory.html', '#/'],
     ['#/orders.html', '#/login'],
-    ['#/reports.html', '#/login'],
-    ['#/users.html', '#/login'],
-    ['#/admin/products.html', '#/login'],
+    ['#/reports.html', '#/'],
+    ['#/users.html', '#/'],
+    ['#/admin/products.html', '#/'],
     ['#/products.html', '#/'],
     ['#/index.html', '#/']
   ];
@@ -448,15 +448,17 @@ try {
     await hashPage.goto(`${baseUrl}/${srcHash}`);
     await hashPage.waitForTimeout(500);
     const hashUrl = hashPage.url();
-    const matchesExpected = hashUrl.includes(expectedTargetHash);
+    const matchesExpected = expectedTargetHash === '#/'
+      ? hashUrl.endsWith('#/') || hashUrl.endsWith('#')
+      : hashUrl.includes(expectedTargetHash);
     report(matchesExpected, `HashRouter ${srcHash} -> correctly resolves to ${expectedTargetHash}`);
   }
 
-  // Test HashRouter Admin login to #/admin/products
-  await uiTestLogin(hashPage, baseUrl, adminUsername, adminPassword, '/#/admin/products');
-  await hashPage.waitForSelector('.sidebar-nav', { timeout: 5000 }).catch(() => {});
-  await hashPage.waitForSelector('table', { timeout: 5000 }).catch(() => {});
-  report(hashPage.url().includes('#/admin/products'), 'HashRouter resolves #/admin/products for Admin');
+  // Test HashRouter Admin access in Capacitor APK mode redirects away from admin UI
+  await hashPage.goto(`${baseUrl}/#/admin/products`);
+  await hashPage.waitForTimeout(500);
+  const sidebarCountInApk = await hashPage.locator('.sidebar-nav').count();
+  report(!hashPage.url().includes('#/admin/products') && sidebarCountInApk === 0, 'HashRouter Capacitor mode blocks #/admin/products (redirects to storefront)');
 
   await hashPage.screenshot({ path: 'tests/screenshots/hashrouter_admin_products.png' });
   await hashContext.close();

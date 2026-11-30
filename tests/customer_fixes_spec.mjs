@@ -112,7 +112,7 @@ try {
     email: custEmail,
     password: adminPassword,
     consent: true,
-    termsVersion: '2026-10-27.2'
+    termsVersion: '2026-11-16.4'
   }, 'POST');
   assert.ok(regRes.status === 200, 'Customer registration failed');
   await prisma.user.update({ where: { email: custEmail }, data: { emailVerified: true } });

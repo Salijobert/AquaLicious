@@ -810,7 +810,14 @@ console.log('\n[8] Testing Asia/Manila Date Grouping & DB Reset Recovery...');
 const { ReportService } = await import('../backend/dist/services/reportService.js');
 const phtUser = await prisma.user.findFirst({ where: { role: 'ADMIN' } });
 
-// 23:30 PHT Oct 29 is 15:30 UTC Oct 29
+// 23:30 PHT (UTC+8) and +1h (00:30 PHT next day) 3 days ago, always inside 30-day analytics window
+const dayAStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila' }).format(
+  new Date(Date.now() - 3 * 24 * 60 * 60 * 1000)
+);
+const date2330 = new Date(`${dayAStr}T23:30:00+08:00`);
+const date0030 = new Date(date2330.getTime() + 60 * 60 * 1000);
+const dayBStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila' }).format(date0030);
+
 const order2330 = await prisma.salesOrder.create({
   data: {
     orderNumber: `ORD-PHT-1-${Date.now()}`,
@@ -818,11 +825,10 @@ const order2330 = await prisma.salesOrder.create({
     orderStatus: 'COMPLETED',
     totalAmount: 100,
     subtotal: 100,
-    createdAt: new Date('2026-10-29T15:30:00.000Z')
+    createdAt: date2330
   }
 });
 
-// 00:30 PHT Oct 30 is 16:30 UTC Oct 29
 const order0030 = await prisma.salesOrder.create({
   data: {
     orderNumber: `ORD-PHT-2-${Date.now()}`,
@@ -830,17 +836,17 @@ const order0030 = await prisma.salesOrder.create({
     orderStatus: 'COMPLETED',
     totalAmount: 200,
     subtotal: 200,
-    createdAt: new Date('2026-10-29T16:30:00.000Z')
+    createdAt: date0030
   }
 });
 
 const analyticsReport = await ReportService.getAnalytics('ADMIN', 30);
-const day29 = analyticsReport.series.find((s) => s.date === '2026-10-29');
-const day30 = analyticsReport.series.find((s) => s.date === '2026-10-30');
+const dayA = analyticsReport.series.find((s) => s.date === dayAStr);
+const dayB = analyticsReport.series.find((s) => s.date === dayBStr);
 
 ok(
-  day29 && day30 && day29.revenue >= 100 && day30.revenue >= 200,
-  'Asia/Manila Date Grouping: Orders near midnight (23:30 and 00:30 PHT) correctly group into distinct dates'
+  dayA && dayB && dayA.revenue >= 100 && dayB.revenue >= 200,
+  `Asia/Manila Date Grouping: Orders near midnight (23:30 ${dayAStr} and 00:30 ${dayBStr} PHT) correctly group into distinct dates`
 );
 
 await prisma.salesOrder.delete({ where: { id: order2330.id } });

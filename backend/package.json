@@ -1,6 +1,6 @@
 {
   "name": "aqualicious-backend",
-  "version": "2.0.0",
+  "version": "2.0.11",
   "description": "AquaLicious Express/TypeScript Backend with Prisma and PostgreSQL",
   "main": "dist/server.js",
   "type": "module",

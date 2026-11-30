@@ -28,7 +28,7 @@ router.get('/', (req: Request, res: Response) => {
 
 export function versionHandler(_req: Request, res: Response) {
   return res.json({
-    version: '2.0.8',
+    version: config.appVersion,
     build_id: config.buildId,
     terms_version: config.termsVersion,
     terms_version_allowlist: config.termsVersionAllowlist,
@@ -42,7 +42,7 @@ export async function adminSystemStatusHandler(_req: Request, res: Response) {
 
   return res.json({
     build_id: config.buildId,
-    version: '2.0.8',
+    version: config.appVersion,
     node_env_production: config.nodeEnv === 'production',
     local_auth_fallback_enabled: config.nodeEnv === 'test' && process.env.ALLOW_LOCAL_AUTH_FALLBACK === 'true',
     jwt_secret_strength: config.jwtSecret.trim().length >= 32 ? 'ok' : 'weak',

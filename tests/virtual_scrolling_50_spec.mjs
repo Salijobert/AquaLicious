@@ -524,15 +524,13 @@ try {
       });
     });
 
+    // Test 390px mobile web viewport scrolling for Admin Inventory (mobile browser keeps Admin)
     const mobilePage = await mobileContext.newPage();
-    await mobilePage.addInitScript(() => {
-      window.Capacitor = { isNative: true };
-    });
-    await uiTestLogin(mobilePage, baseUrl, 'test-owner', adminPassword, '/#/inventory');
+    await uiTestLogin(mobilePage, baseUrl, 'test-owner', adminPassword, '/inventory');
 
     const mobileTbody = mobilePage.locator('div.card:has-text("Immutable Stock Movement Ledger") table tbody[data-virtual-count]');
     await mobileTbody.waitFor();
-    report((await mobileTbody.locator('tr:not([data-testid="virtual-table-footer"])').count()) === 50, '[Mobile-390 & HashRouter] Ledger renders first 50 rows in HashRouter mode on 390px viewport');
+    report((await mobileTbody.locator('tr:not([data-testid="virtual-table-footer"])').count()) === 50, '[Mobile-390 Web] Ledger renders first 50 rows on 390px mobile browser viewport');
 
     // Emulate touch scrolling
     const mobileContainer = mobilePage.locator('div.card:has-text("Immutable Stock Movement Ledger") div.overflow-y-auto');

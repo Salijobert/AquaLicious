@@ -68,7 +68,7 @@ async function run() {
       email: custEmail,
       password,
       consent: true,
-      termsVersion: '2026-10-27.2'
+      termsVersion: '2026-11-16.4'
     },
     'POST'
   );

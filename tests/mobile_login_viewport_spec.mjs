@@ -290,8 +290,9 @@ try {
     await hamburgerBtn.click();
     await page.waitForTimeout(300);
 
-      // Locate version label in drawer footer
-      const versionLabel = page.locator('span:has-text("Version 1.0.0")');
+      // Locate version label in drawer footer derived from frontend/version.json
+      const versionMeta = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../frontend/version.json'), 'utf8'));
+      const versionLabel = page.locator(`span:has-text("Version ${versionMeta.webVersion}")`);
       report(await versionLabel.isVisible(), 'Version label is visible in mobile drawer footer');
 
       // Tap 5 times

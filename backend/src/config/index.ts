@@ -54,13 +54,36 @@ if (isProduction) {
   }
 }
 
+function resolveAppVersion(): string {
+  try {
+    const versionJsonPath = path.resolve(__dirname, '../../../frontend/version.json');
+    if (fs.existsSync(versionJsonPath)) {
+      const parsed = JSON.parse(fs.readFileSync(versionJsonPath, 'utf8'));
+      if (parsed && typeof parsed.webVersion === 'string' && parsed.webVersion.trim()) {
+        return parsed.webVersion.trim();
+      }
+    }
+  } catch {
+    // Fallback to backend package.json
+  }
+  try {
+    const pkgPath = path.resolve(__dirname, '../../package.json');
+    const pkg = fs.existsSync(pkgPath) ? JSON.parse(fs.readFileSync(pkgPath, 'utf8')) : {};
+    if (pkg && typeof pkg.version === 'string' && pkg.version.trim()) {
+      return pkg.version.trim();
+    }
+  } catch {
+    // Ignore
+  }
+  return '0.0.0';
+}
+
 function resolveBuildId(): string {
   if (process.env.BUILD_ID && process.env.BUILD_ID.trim()) {
     return process.env.BUILD_ID.trim();
   }
+  const appVer = resolveAppVersion();
   try {
-    const pkgPath = path.resolve(__dirname, '../../package.json');
-    const pkg = fs.existsSync(pkgPath) ? JSON.parse(fs.readFileSync(pkgPath, 'utf8')) : { version: '2.0.0' };
     let gitShort = 'unknown';
     try {
       gitShort = execSync('git rev-parse --short HEAD', {
@@ -70,9 +93,9 @@ function resolveBuildId(): string {
     } catch {
       // git binary or .git absent
     }
-    return `${pkg.version || '2.0.0'}-${gitShort}`;
+    return `${appVer}-${gitShort}`;
   } catch {
-    return '2.0.0';
+    return appVer;
   }
 }
 
@@ -117,6 +140,7 @@ export const config = {
   deliveryRequireCoords: process.env.DELIVERY_REQUIRE_COORDS === 'true',
   termsVersion: CURRENT_TERMS_VERSION,
   termsVersionAllowlist: TERMS_VERSION_ALLOWLIST,
+  appVersion: resolveAppVersion(),
   buildId: resolveBuildId()
 };
 

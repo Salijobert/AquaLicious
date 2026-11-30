@@ -694,8 +694,8 @@ async function run() {
     const disclaimerText = await receiptModal.innerText();
     report(
       !disclaimerText.includes('System-generated order receipt. For demonstration purposes only.') &&
-      disclaimerText.includes('AquaLicious Academic Project'),
-      '4.13: Academic project footer visible without demonstration disclaimer text'
+      !disclaimerText.includes('Academic Project'),
+      '4.13: Receipt modal hides demonstration disclaimer and Academic Project text'
     );
     await page.screenshot({ path: path.join(screenshotsDir, 'receipt_academic_modal.png') });
     const doneBtn = page.locator('button:has-text("Done")').first();

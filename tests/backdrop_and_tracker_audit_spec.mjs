@@ -217,9 +217,50 @@ async function main() {
   await menuBtn.click();
   await custPage.waitForTimeout(300);
   await auditBackdrop(custPage, 'Hamburger Drawer (Customer Navbar)', '01_hamburger_drawer_customer', '.aq-drawer-backdrop');
-  // Close menu
+
+  // Verify fixed top navbar sits crisply above the dimmed backdrop and remains clickable
+  const navLayerAudit = await custPage.evaluate(() => {
+    const nav = document.querySelector('nav');
+    const backdrop = document.querySelector('.aq-drawer-backdrop');
+    const toggleBtn = nav?.querySelector('button[aria-label="Toggle Navigation"]');
+    const brandLink = nav?.querySelector('a[href="/"]');
+    if (!nav || !backdrop || !toggleBtn || !brandLink) return { ok: false };
+    const navZ = Number(window.getComputedStyle(nav).zIndex) || 0;
+    const backdropZ = Number(window.getComputedStyle(backdrop).zIndex) || 0;
+    const btnRect = toggleBtn.getBoundingClientRect();
+    const linkRect = brandLink.getBoundingClientRect();
+    const btnHit = document.elementFromPoint(btnRect.left + btnRect.width / 2, btnRect.top + btnRect.height / 2);
+    const linkHit = document.elementFromPoint(linkRect.left + linkRect.width / 2, linkRect.top + linkRect.height / 2);
+    return {
+      ok: navZ > backdropZ && navZ >= 1002 && nav.contains(btnHit) && nav.contains(linkHit),
+      navZ,
+      backdropZ,
+      btnInsideNav: nav.contains(btnHit),
+      linkInsideNav: nav.contains(linkHit)
+    };
+  });
+  report(
+    navLayerAudit.ok,
+    `[Overlay: Hamburger Drawer (Customer Navbar)] Top navbar stays above backdrop (z=${navLayerAudit.navZ} > ${navLayerAudit.backdropZ}) and brand/toggle remain clickable`
+  );
+
+  // Close menu cleanly via X button (without force)
+  await menuBtn.click();
+  await custPage.waitForTimeout(250);
+  report(
+    (await custPage.locator('.aq-drawer-backdrop').count()) === 0,
+    '[Overlay: Hamburger Drawer (Customer Navbar)] Clicking top X button closes mobile drawer'
+  );
+
+  // Reopen menu and close via backdrop click
+  await menuBtn.click();
+  await custPage.waitForTimeout(250);
   await custPage.locator('.aq-drawer-backdrop').click({ position: { x: 10, y: 700 }, force: true });
   await custPage.waitForTimeout(300);
+  report(
+    (await custPage.locator('.aq-drawer-backdrop').count()) === 0,
+    '[Overlay: Hamburger Drawer (Customer Navbar)] Clicking backdrop closes mobile drawer'
+  );
 
   // 2. Cart drawer
   const cartBtn = custPage.locator('[data-id="cart"]');

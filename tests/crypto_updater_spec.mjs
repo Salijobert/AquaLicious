@@ -17,6 +17,7 @@ import {
   validateProductionPublicKey,
   PRODUCTION_PUBLIC_KEY_FINGERPRINT
 } from '../frontend/src/utils/cryptoVerification.ts';
+import { validatePosixZipArchive } from '../tools/version-utils.mjs';
 
 function compareSemver(v1, v2) {
   const parse = (v) => (v || '').replace(/^[^\d]*/, '').split('.').map(n => parseInt(n, 10) || 0);
@@ -262,6 +263,12 @@ async function runTests() {
 
     if (compareSemver('2.0.1', '2.0.1') === 0) pass('compareSemver recognizes equal version (2.0.1 == 2.0.1)');
     else fail('compareSemver', '2.0.1 should equal 2.0.1');
+
+    if (compareSemver('2.0.10', '2.0.9') > 0) pass('compareSemver compares numerically (2.0.10 > 2.0.9)');
+    else fail('compareSemver', '2.0.10 should be > 2.0.9');
+
+    if (compareSemver('2.10.0', '2.9.0') > 0) pass('compareSemver compares minor numerically (2.10.0 > 2.9.0)');
+    else fail('compareSemver', '2.10.0 should be > 2.9.0');
   } catch (err) {
     fail('Version comparison', err.message);
   }
@@ -284,8 +291,34 @@ async function runTests() {
     if (updaterSource.includes('(UPD-APK-01)')) pass('Updater maps APK upgrade code UPD-APK-01');
     else fail('Friendly messages', 'Missing UPD-APK-01');
 
-    if (updaterSource.includes('CapacitorUpdater.reset()')) pass('Updater cleans up partial downloads on failure (no half-applied bundles)');
-    else fail('Cleanup protection', 'Missing CapacitorUpdater.reset() on failure');
+    if (updaterSource.includes('(UPD-DWG-01)')) pass('Updater maps downgrade rejection code UPD-DWG-01');
+    else fail('Friendly messages', 'Missing UPD-DWG-01');
+
+    if (updaterSource.includes('(UPD-TMO-01)')) pass('Updater maps timeout code UPD-TMO-01');
+    else fail('Friendly messages', 'Missing UPD-TMO-01');
+
+    if (updaterSource.includes('(UPD-SRV-02)')) pass('Updater maps HTML/malformed manifest code UPD-SRV-02');
+    else fail('Friendly messages', 'Missing UPD-SRV-02');
+
+    const hasResetCall = /^\s*(?:await\s+)?CapacitorUpdater\.reset\s*\(/m.test(updaterSource);
+    if (
+      !hasResetCall &&
+      updaterSource.includes('CapacitorUpdater.delete')
+    ) {
+      pass('Updater cleans up partial downloads without calling CapacitorUpdater.reset() (preserves active bundle and error UI)');
+    } else {
+      fail('Cleanup protection', 'Updater should use safe CapacitorUpdater.delete instead of forced CapacitorUpdater.reset()');
+    }
+
+    const liveManifest = JSON.parse(fs.readFileSync(path.join(rootDir, 'frontend', 'public', 'update-manifest.json'), 'utf8'));
+    const liveBundleFile = path.basename(new URL(liveManifest.bundleUrl).pathname);
+    const liveZipPath = path.join(rootDir, 'frontend', 'public', 'updates', liveBundleFile);
+    if (fs.existsSync(liveZipPath)) {
+      const zipInfo = validatePosixZipArchive(liveZipPath, { requireIndexHtml: true, requireAssets: true });
+      pass(`Latest OTA archive (${liveBundleFile}) passes strict POSIX ZIP validation (${zipInfo.entryCount} entries, zero backslashes)`);
+    } else {
+      fail('ZIP POSIX validation', `Missing referenced bundle archive: ${liveZipPath}`);
+    }
   } catch (err) {
     fail('Updater source check', err.message);
   }
@@ -312,6 +345,25 @@ async function runTests() {
       pass('vercel.json specifies immutable cache for /updates/(.*)');
     } else {
       fail('vercel.json', 'Missing immutable cache header for bundle zip');
+    }
+
+    if (rewrite && rewrite.source.includes('deliverables/')) {
+      pass('vercel.json excludes /deliverables/ from SPA rewrite so missing APK returns 404 instead of HTML');
+    } else {
+      fail('vercel.json', 'Rewrite does not exclude /deliverables/');
+    }
+
+    const apkHeader = vercelJson.headers?.find(h => h.source === '/deliverables/AquaLicious-release.apk');
+    const hasApkType = apkHeader?.headers?.some(
+      h => h.key === 'Content-Type' && h.value === 'application/vnd.android.package-archive'
+    );
+    const hasAttachmentDisp = apkHeader?.headers?.some(
+      h => h.key === 'Content-Disposition' && h.value.includes('attachment')
+    );
+    if (hasApkType && hasAttachmentDisp) {
+      pass('vercel.json sets Android APK Content-Type and attachment Content-Disposition');
+    } else {
+      fail('vercel.json', 'Missing APK Content-Type or attachment Content-Disposition header');
     }
   } catch (err) {
     fail('Vercel config check', err.message);

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { getLastUpdateDiagnostics, UpdateDiagnostics } from '../services/updater.js';
+import { useUpdaterState, UpdateDiagnostics } from '../services/updater.js';
 import { Copy, Check, Terminal, Shield } from 'lucide-react';
 import { Modal } from './Modal.js';
 
@@ -10,7 +10,8 @@ interface UpdateDiagnosticsModalProps {
 
 export const UpdateDiagnosticsModal: React.FC<UpdateDiagnosticsModalProps> = ({ isOpen, onClose }) => {
   const [copied, setCopied] = useState(false);
-  const diagnostics: UpdateDiagnostics = getLastUpdateDiagnostics();
+  const updater = useUpdaterState();
+  const diagnostics: UpdateDiagnostics = updater.diagnostics;
 
   const handleCopy = async () => {
     try {
@@ -80,16 +81,34 @@ export const UpdateDiagnosticsModal: React.FC<UpdateDiagnosticsModalProps> = ({ 
           {/* Version Info Card */}
           <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-1.5">
             <div className="flex justify-between items-center">
+              <span className="font-semibold text-slate-500">Installed Version:</span>
+              <span className="font-mono font-bold text-[#1565c0]">{diagnostics.installedVersion || diagnostics.runningBundleVersion}</span>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="font-semibold text-slate-500">Android App Shell:</span>
+              <span className="font-mono font-bold text-slate-800">{diagnostics.baseAppVersion}</span>
+            </div>
+            <div className="flex justify-between items-center">
               <span className="font-semibold text-slate-500">Native Version Code:</span>
               <span className="font-mono font-bold text-slate-800">{diagnostics.nativeVersion}</span>
             </div>
             <div className="flex justify-between items-center">
-              <span className="font-semibold text-slate-500">Base App Version:</span>
-              <span className="font-mono font-bold text-slate-800">{diagnostics.baseAppVersion}</span>
+              <span className="font-semibold text-slate-500">Manifest Version Fetched:</span>
+              <span className="font-mono font-bold text-slate-800">{diagnostics.lastManifestFetched?.version || 'None'}</span>
             </div>
             <div className="flex justify-between items-center">
-              <span className="font-semibold text-slate-500">Running Web Bundle:</span>
-              <span className="font-mono font-bold text-[#1565c0]">{diagnostics.runningBundleVersion}</span>
+              <span className="font-semibold text-slate-500">Version Comparison:</span>
+              <span className="font-mono text-slate-700 text-right">{diagnostics.versionComparison || 'Not compared'}</span>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="font-semibold text-slate-500">Last Result:</span>
+              <span className="font-mono font-bold text-slate-800 text-right">{diagnostics.lastResult || 'Not checked yet'}</span>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="font-semibold text-slate-500">Failing Step:</span>
+              <span className={`font-mono font-bold ${diagnostics.failingStep === 'none' ? 'text-emerald-700' : 'text-rose-700'}`}>
+                {diagnostics.failingStep}
+              </span>
             </div>
           </div>
 

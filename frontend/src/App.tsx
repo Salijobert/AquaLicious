@@ -1,4 +1,4 @@
-import React, { useState, useEffect, Suspense, lazy } from 'react';
+import React, { useState, useEffect, useRef, Suspense, lazy } from 'react';
 import { Routes, Route, Navigate, useNavigate, useLocation, Link } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { useAuth } from './auth/AuthContext.js';
@@ -20,8 +20,15 @@ import { resolver } from './api/multiServerResolver.js';
 import { TermsPrivacyModal } from './components/TermsPrivacyModal.js';
 import { getFriendlyErrorMessage } from './utils/orderLabels.js';
 import { isCapacitorApp } from './utils/platform.js';
-import { ShoppingCart, X, Plus, Minus, Droplet, AlertTriangle, Sparkles, RefreshCw, MapPin } from 'lucide-react';
-import { initAppUpdater, restartApp } from './services/updater.js';
+import { ShoppingCart, X, Plus, Minus, Droplet, AlertTriangle, Sparkles, RefreshCw, MapPin, CheckCircle2 } from 'lucide-react';
+import {
+  initAppUpdater,
+  restartApp,
+  useUpdaterState,
+  dismissUpdaterMessage,
+  dismissTransientUpdaterState,
+  dismissUpdatedToast
+} from './services/updater.js';
 import type { PinnedDeliveryLocation } from './components/DeliveryLocationModal.js';
 
 // Code-split modals and admin pages with React.lazy
@@ -71,6 +78,15 @@ export const App: React.FC = () => {
   const [isSubmittingConsent, setIsSubmittingConsent] = useState(false);
   const [updateReady, setUpdateReady] = useState<{ version: string; releaseNotes?: string; mandatory: boolean } | null>(null);
   const [nativeUpgradeRequired, setNativeUpgradeRequired] = useState<{ minNativeVersion: number; downloadUrl: string } | null>(null);
+  const updater = useUpdaterState();
+  const prevPathRef = useRef(location.pathname);
+
+  useEffect(() => {
+    if (prevPathRef.current !== location.pathname) {
+      prevPathRef.current = location.pathname;
+      dismissTransientUpdaterState();
+    }
+  }, [location.pathname]);
 
   useEffect(() => {
     initAppUpdater();
@@ -762,36 +778,116 @@ export const App: React.FC = () => {
       )}
 
       {/* Non-Blocking OTA Update Notification Banner */}
-      {updateReady && (
-        <div
-          className="fixed left-4 right-4 md:left-auto md:right-6 md:w-96 z-50 p-4 bg-[#0b3d91] text-white rounded-2xl shadow-2xl border border-blue-400/30 flex items-start gap-3 animate-in slide-in-from-bottom-3 duration-200"
-          style={{ bottom: 'calc(1rem + var(--safe-bottom))' }}
-        >
-          <Sparkles className="w-5 h-5 text-amber-300 flex-shrink-0 mt-0.5" />
-          <div className="flex-1 text-xs">
-            <div className="font-bold text-sm">Update Ready (v{updateReady.version})</div>
-            <p className="text-blue-100 text-[11px] mt-0.5">
-              {updateReady.releaseNotes || 'A new update was downloaded. Restart now to apply.'}
-            </p>
-            <div className="flex gap-2 mt-2.5">
-              <button
-                onClick={() => restartApp()}
-                className="px-3 py-1.5 bg-white text-[#0b3d91] font-bold rounded-lg text-xs hover:bg-blue-50 transition-colors flex items-center gap-1 shadow-xs"
-              >
-                <RefreshCw className="w-3.5 h-3.5" /> Restart Now
-              </button>
-              {!updateReady.mandatory && (
+      {(updateReady || (!updater.dismissed && updater.phase === 'ready' && updater.readyBundle)) && (() => {
+        const ready = updateReady || updater.readyBundle!;
+        return (
+          <div
+            className="fixed left-4 right-4 md:left-auto md:right-6 md:w-96 z-[1200] p-4 bg-[#0b3d91] text-white rounded-2xl shadow-2xl border border-blue-400/30 flex items-start gap-3 animate-in slide-in-from-bottom-3 duration-200"
+            style={{ bottom: 'calc(1rem + var(--safe-bottom))' }}
+          >
+            <Sparkles className="w-5 h-5 text-amber-300 flex-shrink-0 mt-0.5" />
+            <div className="flex-1 text-xs">
+              <div className="font-bold text-sm">Update Ready (v{ready.version})</div>
+              <p className="text-blue-100 text-[11px] mt-0.5">
+                {ready.releaseNotes || 'A new update was downloaded. Restart now to apply.'}
+              </p>
+              <div className="flex gap-2 mt-2.5">
                 <button
-                  onClick={() => setUpdateReady(null)}
-                  className="px-2.5 py-1.5 text-blue-200 hover:text-white text-xs font-semibold"
+                  onClick={() => restartApp()}
+                  className="px-3 py-1.5 bg-white text-[#0b3d91] font-bold rounded-lg text-xs hover:bg-blue-50 transition-colors flex items-center gap-1 shadow-xs"
                 >
-                  Later
+                  <RefreshCw className="w-3.5 h-3.5" /> Restart Now
                 </button>
-              )}
+                {!ready.mandatory && (
+                  <button
+                    onClick={() => {
+                      setUpdateReady(null);
+                      dismissUpdaterMessage();
+                    }}
+                    className="px-2.5 py-1.5 text-blue-200 hover:text-white text-xs font-semibold"
+                  >
+                    Later
+                  </button>
+                )}
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
+
+      {/* Persistent Updater Toast when Drawer is Closed */}
+      {!updater.drawerOpen &&
+        updater.isManual &&
+        !updater.dismissed &&
+        updater.phase !== 'idle' &&
+        updater.phase !== 'ready' &&
+        updater.phase !== 'native_update_required' &&
+        updater.message &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            role="status"
+            aria-live="polite"
+            data-testid="updater-toast"
+            className={`fixed left-4 right-4 md:left-auto md:right-6 md:w-96 z-[1200] p-3.5 rounded-2xl shadow-2xl border flex items-start gap-3 text-xs ${
+              updater.phase === 'error'
+                ? 'bg-rose-900 text-white border-rose-700'
+                : updater.phase === 'up_to_date'
+                ? 'bg-emerald-900 text-white border-emerald-700'
+                : 'bg-[#0b3d91] text-white border-blue-500/40'
+            }`}
+            style={{ bottom: 'calc(1rem + var(--safe-bottom))' }}
+          >
+            <div className="flex-1 space-y-1">
+              <div className="font-semibold leading-snug">{updater.message}</div>
+              <div className="flex items-center gap-3 pt-0.5">
+                <button
+                  type="button"
+                  onClick={() => window.dispatchEvent(new CustomEvent('aqualicious:open-diagnostics'))}
+                  className="underline font-bold text-white/90 hover:text-white"
+                >
+                  Details
+                </button>
+              </div>
+            </div>
+            {updater.phase !== 'checking' && updater.phase !== 'downloading' && updater.phase !== 'restarting' && (
+              <button
+                type="button"
+                onClick={() => dismissUpdaterMessage()}
+                aria-label="Dismiss updater toast"
+                className="text-white/75 hover:text-white p-0.5 shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>,
+          document.body
+        )}
+
+      {/* One-Time Post-Restart Update Confirmation Toast */}
+      {updater.updatedToastVersion &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            role="status"
+            aria-live="polite"
+            data-testid="post-update-toast"
+            className="fixed left-4 right-4 md:left-auto md:right-6 md:w-96 z-[1200] p-3.5 bg-emerald-800 text-white rounded-2xl shadow-2xl border border-emerald-600 flex items-center gap-3 text-xs"
+            style={{ bottom: 'calc(5rem + var(--safe-bottom))' }}
+          >
+            <CheckCircle2 className="w-5 h-5 text-emerald-200 shrink-0" />
+            <span className="flex-1 font-bold">Updated to version {updater.updatedToastVersion}</span>
+            <button
+              type="button"
+              onClick={() => dismissUpdatedToast()}
+              aria-label="Dismiss post-update toast"
+              className="text-white/80 hover:text-white p-0.5 shrink-0"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>,
+          document.body
+        )}
 
       {/* Blocking Native Version Upgrade Screen */}
       <Modal

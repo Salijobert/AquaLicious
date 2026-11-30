@@ -6,7 +6,7 @@ runtime/
 .gradle/
 node_modules/
 aqualicious website/
-deliverables/
-*.apk
-*.zip
+/deliverables/
+frontend/public/deliverables/AquaLicious-debug.apk
+frontend/dist/deliverables/AquaLicious-debug.apk
 *.log

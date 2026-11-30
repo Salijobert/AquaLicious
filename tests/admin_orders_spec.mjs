@@ -102,7 +102,7 @@ try {
     email: customerEmail,
     password: adminPassword,
     consent: true,
-    termsVersion: '2026-10-27.2'
+    termsVersion: '2026-11-16.4'
   }, 'POST');
   assert.ok(regCust.status === 200, 'Customer registration failed');
 

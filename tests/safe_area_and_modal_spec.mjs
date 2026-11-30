@@ -98,7 +98,7 @@ async function runProfile(name, { width, height, insets }) {
       await hamburgerBtn.click();
       await page.waitForTimeout(300);
 
-      const drawer = page.locator('div.fixed.inset-x-0.z-40').first();
+      const drawer = page.locator('div.fixed.inset-x-0.z-\\[1001\\]').first();
       const drawerBbox = await drawer.boundingBox();
       report(drawerBbox && drawerBbox.y >= insets.top, `[${name}] Hamburger drawer starts below status bar (${drawerBbox?.y.toFixed(1)}px >= ${insets.top}px)`);
 

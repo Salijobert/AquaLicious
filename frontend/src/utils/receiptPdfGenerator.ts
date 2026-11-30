@@ -266,7 +266,6 @@ export async function generateReceiptPdf(receipt: ReceiptPdfData): Promise<Blob>
     const footerY = pageHeight - 10;
     doc.setFontSize(7.5);
     doc.setTextColor(140, 150, 165);
-    doc.text('AquaLicious Academic Project · Angeles City, Pampanga', pageWidth / 2, footerY - 3, { align: 'center' });
     doc.text(`Page ${i} of ${totalPages} · Official Transaction Summary`, pageWidth / 2, footerY, { align: 'center' });
   }
 

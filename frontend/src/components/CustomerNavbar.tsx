@@ -3,12 +3,18 @@ import { createPortal } from 'react-dom';
 import { useAuth } from '../auth/AuthContext.js';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { Droplet, ShoppingCart, Smartphone, User, LogOut, Package, Menu, X, ShieldCheck, LayoutDashboard } from 'lucide-react';
+import { Droplet, ShoppingCart, Smartphone, User, LogOut, Package, Menu, X, ShieldCheck, LayoutDashboard, Loader2, RefreshCw } from 'lucide-react';
 import { AboutStationModal } from './AboutStationModal.js';
 import { CustomerAppModal } from './CustomerAppModal.js';
 import { UpdateDiagnosticsModal } from './UpdateDiagnosticsModal.js';
 import { isCapacitorApp } from '../utils/platform.js';
-import { getRunningBundleVersion, checkAndApplyUpdate, BASE_APP_VERSION } from '../services/updater.js';
+import {
+  useUpdaterState,
+  checkAndApplyUpdate,
+  restartApp,
+  dismissUpdaterMessage,
+  setMobileDrawerOpen
+} from '../services/updater.js';
 
 interface CustomerNavbarProps {
   cartCount?: number;
@@ -24,8 +30,7 @@ export const CustomerNavbar: React.FC<CustomerNavbarProps> = ({ cartCount = 0, o
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isAboutOpen, setIsAboutOpen] = useState(false);
   const [isAppOpen, setIsAppOpen] = useState(false);
-  const [isCheckingUpdate, setIsCheckingUpdate] = useState(false);
-  const [updateStatusMsg, setUpdateStatusMsg] = useState<string | null>(null);
+  const updater = useUpdaterState();
   const [isDiagnosticsOpen, setIsDiagnosticsOpen] = useState(false);
   const [versionTapCount, setVersionTapCount] = useState(0);
   const [lastTapTime, setLastTapTime] = useState(0);
@@ -51,6 +56,37 @@ export const CustomerNavbar: React.FC<CustomerNavbarProps> = ({ cartCount = 0, o
   const path = location.pathname.toLowerCase();
 
   useEffect(() => {
+    setMobileDrawerOpen(isMobileMenuOpen);
+    return () => setMobileDrawerOpen(false);
+  }, [isMobileMenuOpen]);
+
+  useEffect(() => {
+    setIsMobileMenuOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!isMobileMenuOpen) return;
+    const handleResize = () => {
+      if (window.innerWidth >= 768) {
+        setIsMobileMenuOpen(false);
+      }
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, [isMobileMenuOpen]);
+
+  useEffect(() => {
+    if (!isMobileMenuOpen || isAboutOpen || isAppOpen || isDiagnosticsOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsMobileMenuOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isMobileMenuOpen, isAboutOpen, isAppOpen, isDiagnosticsOpen]);
+
+  useEffect(() => {
     if (!isMobileMenuOpen) return;
     const origOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -65,26 +101,18 @@ export const CustomerNavbar: React.FC<CustomerNavbarProps> = ({ cartCount = 0, o
     return () => window.removeEventListener('aqualicious:open-diagnostics', handleOpenDiag);
   }, []);
 
-  const handleManualUpdateCheck = async () => {
-    setIsCheckingUpdate(true);
-    setUpdateStatusMsg(null);
-    try {
-      const res = await checkAndApplyUpdate({ manual: true });
-      if (res.status === 'up_to_date') {
-        setUpdateStatusMsg("You're up to date.");
-      } else if (res.status === 'update_ready') {
-        setUpdateStatusMsg('Update downloaded. Restart to apply.');
-      } else if (res.status === 'error') {
-        setUpdateStatusMsg(res.message);
-      } else if (res.status === 'native_update_required') {
-        setUpdateStatusMsg('App update required. Please download the latest version. (UPD-APK-01)');
-      }
-    } catch {
-      setUpdateStatusMsg('Update check failed. Please try again later. (UPD-GEN-01)');
-    } finally {
-      setIsCheckingUpdate(false);
-      setTimeout(() => setUpdateStatusMsg(null), 4000);
-    }
+  const isBusyChecking =
+    updater.phase === 'checking' ||
+    updater.phase === 'downloading' ||
+    updater.phase === 'restarting';
+
+  const showUpdaterCard =
+    updater.phase !== 'idle' &&
+    !updater.dismissed &&
+    (updater.isManual || updater.phase === 'ready' || updater.phase === 'native_update_required');
+
+  const handleManualUpdateCheck = () => {
+    checkAndApplyUpdate({ manual: true }).catch(() => {});
   };
 
   const handleLogout = async () => {
@@ -109,11 +137,11 @@ export const CustomerNavbar: React.FC<CustomerNavbarProps> = ({ cartCount = 0, o
   return (
     <>
       <nav
-        className="fixed top-0 left-0 right-0 z-50 bg-white border-b border-[#e3f2fd] shadow-[0_2px_12px_rgba(21,101,192,0.07)] flex items-center justify-between px-4 sm:px-8 md:px-12"
+        className={`fixed top-0 left-0 right-0 ${isMobileMenuOpen ? 'z-[1002]' : 'z-50'} bg-white border-b border-[#e3f2fd] shadow-[0_2px_12px_rgba(21,101,192,0.07)] flex items-center justify-between px-4 sm:px-8 md:px-12`}
         style={{ paddingTop: 'var(--sat)', height: 'calc(4rem + var(--sat))' }}
       >
         {/* Brand Logo & Name: Always navigates to home ('/') */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3" onClick={() => setIsMobileMenuOpen(false)}>
           <Link to="/" className="flex items-center gap-2.5 group">
             <div className="w-9 h-9 bg-[#1565c0] group-hover:bg-[#0b3d91] rounded-full flex items-center justify-center shadow-sm transition-colors shrink-0">
               <Droplet className="w-5 h-5 text-white fill-white" />
@@ -158,7 +186,10 @@ export const CustomerNavbar: React.FC<CustomerNavbarProps> = ({ cartCount = 0, o
           {user && onOpenCart && (
             <button
               data-id="cart"
-              onClick={onOpenCart}
+              onClick={() => {
+                setIsMobileMenuOpen(false);
+                onOpenCart();
+              }}
               className="w-9 h-9 rounded-full border border-[#cfd8dc] bg-white text-gray-700 flex items-center justify-center hover:border-[#1565c0] hover:text-[#1565c0] cursor-pointer relative transition-all"
               aria-label="Customer Cart"
               title="Customer Cart"
@@ -177,6 +208,7 @@ export const CustomerNavbar: React.FC<CustomerNavbarProps> = ({ cartCount = 0, o
             <div className="flex items-center gap-2">
               <Link
                 to="/login"
+                onClick={() => setIsMobileMenuOpen(false)}
                 className="px-3.5 sm:px-4 py-1.5 rounded-lg text-xs font-bold bg-[#e3f2fd] text-[#1565c0] hover:bg-[#bbdefb] transition-all"
               >
                 LOGIN
@@ -184,6 +216,7 @@ export const CustomerNavbar: React.FC<CustomerNavbarProps> = ({ cartCount = 0, o
               <Link
                 to="/register"
                 data-action="register"
+                onClick={() => setIsMobileMenuOpen(false)}
                 className="px-3.5 sm:px-4 py-1.5 rounded-lg text-xs font-bold bg-[#1565c0] text-white hover:bg-[#0b3d91] shadow-sm transition-all"
               >
                 REGISTER
@@ -369,34 +402,89 @@ export const CustomerNavbar: React.FC<CustomerNavbarProps> = ({ cartCount = 0, o
           </div>
 
           {/* Mobile Drawer Footer: In-app version & Update Check */}
-          <div className="pt-3 border-t border-slate-100 flex flex-col gap-1 text-[11px] text-slate-400">
-            <div className="flex items-center justify-between">
+          <div className="pt-3 border-t border-slate-100 flex flex-col gap-2 text-[11px] text-slate-500">
+            <div className="flex items-center justify-between gap-2">
               <span
                 onClick={handleVersionTap}
-                className="cursor-pointer select-none active:text-[#1565c0]"
+                className="cursor-pointer select-none active:text-[#1565c0] font-medium"
                 title="Tap 5 times for diagnostics"
               >
-                Version {BASE_APP_VERSION} (bundle {getRunningBundleVersion()})
+                Version {updater.runningVersion}
               </span>
               {isCapacitor && (
                 <button
+                  type="button"
                   onClick={handleManualUpdateCheck}
-                  disabled={isCheckingUpdate}
-                  className="text-[#1565c0] font-bold hover:underline"
+                  disabled={isBusyChecking}
+                  className="text-[#1565c0] font-bold hover:underline disabled:opacity-60 disabled:cursor-not-allowed inline-flex items-center gap-1.5"
                 >
-                  {isCheckingUpdate ? 'Checking...' : 'Check for updates'}
+                  {isBusyChecking && <Loader2 className="w-3 h-3 animate-spin shrink-0" />}
+                  <span>
+                    {updater.phase === 'checking'
+                      ? 'Checking for updates…'
+                      : updater.phase === 'downloading'
+                      ? `Downloading…${updater.downloadPercent !== null ? ` (${updater.downloadPercent}%)` : ''}`
+                      : updater.phase === 'restarting'
+                      ? 'Restarting…'
+                      : 'Check for updates'}
+                  </span>
                 </button>
               )}
             </div>
-            {updateStatusMsg && (
-              <div className="text-[10px] text-center text-slate-500 font-medium flex items-center justify-center gap-1.5 flex-wrap">
-                <span>{updateStatusMsg}</span>
-                <button
-                  onClick={() => setIsDiagnosticsOpen(true)}
-                  className="text-[#1565c0] font-bold underline hover:text-[#0b3d91]"
-                >
-                  Details
-                </button>
+            {showUpdaterCard && updater.message && (
+              <div
+                role="status"
+                aria-live="polite"
+                data-testid="drawer-updater-status"
+                className={`p-2.5 rounded-xl border text-[11px] font-medium space-y-2 ${
+                  updater.phase === 'error'
+                    ? 'bg-rose-50 border-rose-200 text-rose-800'
+                    : updater.phase === 'native_update_required'
+                    ? 'bg-amber-50 border-amber-200 text-amber-900'
+                    : updater.phase === 'up_to_date' || updater.phase === 'ready'
+                    ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                    : 'bg-blue-50 border-blue-200 text-[#0b3d91]'
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <span className="leading-snug flex-1">{updater.message}</span>
+                  {!isBusyChecking && (
+                    <button
+                      type="button"
+                      onClick={() => dismissUpdaterMessage()}
+                      aria-label="Dismiss update message"
+                      className="text-slate-400 hover:text-slate-700 p-0.5 shrink-0"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+                {updater.phase === 'downloading' && updater.downloadPercent !== null && (
+                  <div className="w-full h-1.5 bg-blue-100 rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-[#1565c0] transition-all duration-150"
+                      style={{ width: `${updater.downloadPercent}%` }}
+                    />
+                  </div>
+                )}
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  {updater.phase === 'ready' && (
+                    <button
+                      type="button"
+                      onClick={() => restartApp()}
+                      className="px-2.5 py-1 bg-[#1565c0] hover:bg-[#0b3d91] text-white font-bold rounded-lg text-[11px] inline-flex items-center gap-1 shadow-xs"
+                    >
+                      <RefreshCw className="w-3 h-3" /> Restart
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setIsDiagnosticsOpen(true)}
+                    className="text-[#1565c0] font-bold underline hover:text-[#0b3d91] ml-auto"
+                  >
+                    Details
+                  </button>
+                </div>
               </div>
             )}
           </div>

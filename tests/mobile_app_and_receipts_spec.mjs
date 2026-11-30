@@ -414,7 +414,7 @@ async function main() {
           hasPrintBtn: Boolean(printBtn),
           hasPdfBtn: Boolean(pdfBtn),
           hasPlainLabel: textContent.toLowerCase().includes('plain system-generated order receipt'),
-          hasAcademicFooter: textContent.includes('AquaLicious Academic Project · Angeles City, Pampanga'),
+          hasAcademicProject: textContent.includes('Academic Project'),
           hasPlacedTimestamp: textContent.includes('Placed:') || textContent.includes('Sold:'),
           hasCompletedTimestamp: textContent.includes('Completed:')
         };
@@ -423,7 +423,7 @@ async function main() {
       report(!modalInfo.hasPlainLabel, 'Receipt modal does NOT contain "Plain system-generated order receipt" label');
       report(!modalInfo.hasPrintBtn, 'Receipt modal does NOT contain Print button');
       report(modalInfo.hasPdfBtn, 'Receipt modal contains "Save as PDF" button');
-      report(modalInfo.hasAcademicFooter, 'Receipt modal displays academic footer');
+      report(!modalInfo.hasAcademicProject, 'Receipt modal does NOT contain "Academic Project" text');
       report(modalInfo.hasPlacedTimestamp, 'Receipt modal displays Placed timestamp (Asia/Manila)');
       report(modalInfo.hasCompletedTimestamp, 'Receipt modal displays Completed timestamp (Asia/Manila)');
 
@@ -452,6 +452,7 @@ async function main() {
       report(pdfData.text.includes('Placed:') || pdfData.text.includes('Sold:'), 'PDF contains Placed timestamp');
       report(pdfData.text.includes('Completed:'), 'PDF contains Completed timestamp');
       report(!pdfData.text.toLowerCase().includes('plain system-generated order receipt'), 'PDF does NOT contain "Plain system-generated order receipt"');
+      report(!pdfData.text.includes('Academic Project'), 'PDF does NOT contain "Academic Project" text');
 
       // Now test Capacitor Mode inside ReceiptModal (shows friendly note, hides Save as PDF)
       const capContext = await browser.newContext({ viewport: { width: 390, height: 844 } });

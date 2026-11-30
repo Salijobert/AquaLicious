@@ -5,11 +5,11 @@ for(let i=0;i<30;i++){try{await fetch(base+'/config.php');break;}catch{await new
 const ok=(v,s)=>{assert.ok(v,s);console.log('PASS '+s);n++;};
 async function req(path,data,method='GET',token=''){const r=await fetch(base+'/'+path,{method,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:data?JSON.stringify(data):undefined});return{code:r.status,data:await r.json()};}
 const a=(await req('auth.php',{username:adminUsername,password},'POST')).data.token;
-const cReg=(await req('auth.php',{action:'register',name:'QR Customer',username:'qr-'+randomUUID().substring(0,8),email:'qr-'+randomUUID().substring(0,8)+'@example.com',password,consent:true,termsVersion:'2026-10-27.2'},'POST')).data;
+const cReg=(await req('auth.php',{action:'register',name:'QR Customer',username:'qr-'+randomUUID().substring(0,8),email:'qr-'+randomUUID().substring(0,8)+'@example.com',password,consent:true,termsVersion:'2026-11-16.4'},'POST')).data;
 ok((await req('orders.php',{items:[{product_id:2,qty:1}],fulfillment:'DELIVERY',address:'Test address',method:'E_WALLET',request_key:randomUUID()},'POST',cReg.token)).code===403,'Unverified customer cannot place E-Wallet order');
 const unauthVerify = await req('auth.php',{action:'verify_email',email:cReg.user.email},'POST');
 ok(unauthVerify.code===401||unauthVerify.code===403||unauthVerify.code===404,'Unauthenticated verify_email rejected (401/403/404)');
-const otherReg=(await req('auth.php',{action:'register',name:'Other Customer',username:'other-'+randomUUID().substring(0,8),email:'other-'+randomUUID().substring(0,8)+'@example.com',password,consent:true,termsVersion:'2026-10-27.2'},'POST')).data;
+const otherReg=(await req('auth.php',{action:'register',name:'Other Customer',username:'other-'+randomUUID().substring(0,8),email:'other-'+randomUUID().substring(0,8)+'@example.com',password,consent:true,termsVersion:'2026-11-16.4'},'POST')).data;
 const {PrismaClient}=await import('../backend/node_modules/@prisma/client/index.js');
 const prisma=new PrismaClient();
 const u1=await prisma.user.update({where:{email:cReg.user.email},data:{emailVerified:true}});

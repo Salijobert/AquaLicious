@@ -14,7 +14,7 @@ const login=await req('auth.php',{username:adminUsername,password},'POST');ok(lo
 const register=await req('auth.php',{action:'register',name:'Test Customer',username:'customer-'+randomUUID(),email:'admin-attempt-'+randomUUID()+'@example.com',password,role:'Administrator'},'POST');ok(register.code===403,'Public Administrator registration rejected');
 const noConsent=await req('auth.php',{action:'register',name:'No Consent Customer',username:'customer-'+randomUUID(),email:'noconsent-'+randomUUID()+'@example.com',password},'POST');ok(noConsent.code===422,'Registration without consent rejected');
 const customerEmail = 'customer-'+randomUUID()+'@example.com';
-const c1=await req('auth.php',{action:'register',name:'Test Customer',username:'customer-'+randomUUID(),email:customerEmail,password,consent:true,termsVersion:'2026-10-27.2'},'POST');ok(c1.code===200,'Customer registration');let c=c1.data.token;
+const c1=await req('auth.php',{action:'register',name:'Test Customer',username:'customer-'+randomUUID(),email:customerEmail,password,consent:true,termsVersion:'2026-11-16.4'},'POST');ok(c1.code===200,'Customer registration');let c=c1.data.token;
 
 // Forgot password returns identical 200 for existing and non-existing email (anti-enumeration)
 const fpNonExistent = await req('auth.php', { action: 'forgot_password', email: 'nonexistent-'+randomUUID()+'@example.com' }, 'POST');

@@ -8,3 +8,5 @@ node_modules/
 *.key
 backups/
 rollback_bundle_*/
+public/deliverables/AquaLicious-debug.apk
+dist/deliverables/AquaLicious-debug.apk

@@ -120,7 +120,7 @@ try {
     email: emailA,
     password: adminPassword,
     consent: true,
-    termsVersion: '2026-10-27.2'
+    termsVersion: '2026-11-16.4'
   }, 'POST');
   assert.ok(regA.status === 200, 'Customer A registration failed');
 
@@ -133,7 +133,7 @@ try {
     email: emailB,
     password: adminPassword,
     consent: true,
-    termsVersion: '2026-10-27.2'
+    termsVersion: '2026-11-16.4'
   }, 'POST');
   assert.ok(regB.status === 200, 'Customer B registration failed');
 

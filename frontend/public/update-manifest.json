@@ -1,10 +1,10 @@
 {
-  "version": "2.0.8",
-  "bundleUrl": "https://aqualicious.vercel.app/updates/bundle-2.0.8.zip",
-  "checksum": "96ae601a7faa3faeb134bdbfeaf2e20ee8c4b2db2f5cefbab113327796be34d9",
+  "version": "2.0.11",
+  "bundleUrl": "https://aqualicious.vercel.app/updates/bundle-2.0.11.zip",
+  "checksum": "38abd7735bdc38e25196e2233f8f8a937b22bc2cad5ccfee6423ca6ab7de105d",
   "minNativeVersion": 1,
   "mandatory": false,
-  "releaseNotes": "Fix admin sidebar drawer z-index and registration modal pinned error scrolling",
-  "signature": "jsACtapLg3MG727WJtHbDN8npoiqG8Cm4F85dVUdL8IocQqJWW4r2ZKFc3mBSLjlzwyOFphCBIZvQ2t+HlHi5g==",
-  "builtAt": "2026-11-16T12:05:20.528Z"
+  "releaseNotes": "Fix Android OTA zip POSIX paths and preserve updater error state without forced reset",
+  "signature": "US1JAvnflPSaAkOUDniOG5kvOwNxk3WcbRaXVxjOmLGyfn7NAnAziwfMqGMIl6bf892rSxybz0wyxT6xz0uNfQ==",
+  "builtAt": "2026-11-30T03:09:28.771Z"
 }

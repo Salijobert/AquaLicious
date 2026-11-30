@@ -96,7 +96,7 @@ async function main() {
       email: `test_filter_${Date.now()}@example.com`,
       password: 'password123',
       consent: true,
-      termsVersion: '2026-v1.0'
+      termsVersion: '2026-11-16.4'
     }
   });
   assert(reg1.status === 422, 'Rejects registration with prohibited username (422)');
@@ -113,7 +113,7 @@ async function main() {
       email: `test_filter_${Date.now()}@example.com`,
       password: 'password123',
       consent: true,
-      termsVersion: '2026-v1.0'
+      termsVersion: '2026-11-16.4'
     }
   });
   assert(reg2.status === 422, 'Rejects leetspeak obfuscated name "pr0h1b1t3dnam3" (422)');
@@ -129,7 +129,7 @@ async function main() {
       email: `test_filter_${Date.now()}@example.com`,
       password: 'password123',
       consent: true,
-      termsVersion: '2026-v1.0'
+      termsVersion: '2026-11-16.4'
     }
   });
   assert(reg3.status === 422, 'Rejects punctuation-spaced repeated word "b-a-a-d-w-o-r-d" (422)');
@@ -327,7 +327,7 @@ async function main() {
   // Verify Updater Service logic
   const updaterCode = fs.readFileSync(path.join(rootDir, 'frontend', 'src', 'services', 'updater.ts'), 'utf8');
   assert(updaterCode.includes('notifyAppReady()'), 'Updater service implements notifyAppReady() safety handshake');
-  assert(updaterCode.includes('compareSemver(manifest.version, currentVersion) <= 0'), 'Updater service implements downgrade prevention');
+  assert(updaterCode.includes('compareSemver(manifest.version, currentVersion)') && updaterCode.includes('UPD-DWG-01'), 'Updater service implements numeric semver comparison and downgrade rejection (UPD-DWG-01)');
   assert(updaterCode.includes('minNativeVersion > CURRENT_NATIVE_VERSION_CODE'), 'Updater service implements minimum native version gate');
   assert(updaterCode.includes('!isCapacitorApp()'), 'Updater service cleanly no-ops in web browsers');
 

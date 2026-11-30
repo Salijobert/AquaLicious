@@ -229,13 +229,6 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ receipt, onClose }) 
             </>
           )}
         </div>
-
-        {/* Receipt Footer */}
-        <div className="pt-3 border-t border-dashed border-slate-300 text-center">
-          <p className="text-[9px] text-slate-400">
-            AquaLicious Academic Project · Angeles City, Pampanga
-          </p>
-        </div>
       </div>
     </Modal>
   );
